@@ -16,6 +16,93 @@ let config=defaults, view, lit=0, timer, micCleanup, pendingCut=false, record, p
 let audio, master, mix, musicTimer;
 const mobileShare=$('native-share');
 mobileShare.hidden=!navigator.share;
+let step=0, pickedAudio, audioId='', uploadedFile, filePreviewUrl, filePlayer, fileSource;
+const audioLimit=15*1024*1024;
+function actionLabel(id, label){$(id).querySelector('span').textContent=label;}
+function goToStep(index){
+  step=index;
+  document.querySelectorAll('[data-panel]').forEach(panel=>{panel.hidden=Number(panel.dataset.panel)!==step;});
+  document.querySelectorAll('[data-step]').forEach(button=>{
+    if(Number(button.dataset.step)===step)button.setAttribute('aria-current','step');
+    else button.removeAttribute('aria-current');
+  });
+  $('previous-step').hidden=step===0;
+  $('next-step').hidden=step===3;
+  if(document.body.classList.contains('editing'))window.scrollTo({top:0,behavior:'instant'});
+}
+document.querySelectorAll('[data-step]').forEach(button=>{button.onclick=()=>goToStep(Number(button.dataset.step));});
+$('next-step').onclick=()=>goToStep(step+1);
+$('previous-step').onclick=()=>goToStep(step-1);
+goToStep(0);
+function refreshMusicFields(){
+  const source=form.elements.music.value;
+  $('music-url-field').hidden=!['Spotify','YouTube'].includes(source);
+  $('music-url-label').textContent=source+' link';
+  $('music-file-field').hidden=source!=='Audio file';
+}
+refreshMusicFields();
+$('music-file').onchange=()=>{
+  const file=$('music-file').files[0];
+  pickedAudio=undefined;
+  audioId='';
+  if(!file){$('music-file-status').textContent='Choose an audio file up to 15 MB.';return;}
+  if(file.size>audioLimit||!file.size||!file.type.startsWith('audio/')){
+    $('music-file').value='';
+    $('music-file-status').textContent='Choose a supported audio file up to 15 MB.';
+    return;
+  }
+  pickedAudio=file;
+  $('music-file-status').textContent=file.name+' is ready to use.';
+};
+function musicEmbed(source,value){
+  try{
+    const url=new URL(value);
+    if(url.protocol!=='https:')return;
+    if(source==='Spotify'&&url.hostname==='open.spotify.com'){
+      const path=url.pathname.replace(/^\/intl-[a-z-]+\//i,'/').replace(/^\/embed\//,'/');
+      if(/^\/(track|album|playlist)\/[A-Za-z0-9]{22}\/?$/.test(path))return 'https://open.spotify.com/embed'+path;
+    }
+    if(source==='YouTube'){
+      let id;
+      if(url.hostname==='youtu.be')id=url.pathname.split('/')[1];
+      if(['youtube.com','www.youtube.com','m.youtube.com'].includes(url.hostname)){
+        id=url.searchParams.get('v')||url.pathname.match(/^\/(?:shorts|embed|live)\/([^/]+)\/?$/)?.[1];
+      }
+      if(id&&/^[A-Za-z0-9_-]{11}$/.test(id))return 'https://www.youtube.com/embed/'+id+'?playsinline=1';
+    }
+  }catch{}
+}
+function readStudio(){
+  const invalid=[...form.elements].find(field=>field.willValidate&&!field.validity.valid);
+  if(invalid){goToStep(Number(invalid.closest('[data-panel]').dataset.panel));invalid.reportValidity();return;}
+  const next=normalize(Object.fromEntries(new FormData(form)));
+  if(['Spotify','YouTube'].includes(next.music)&&!musicEmbed(next.music,next.musicUrl)){
+    goToStep(3);
+    status('Enter a valid '+next.music+' link.');
+    form.elements.musicUrl.focus();
+    return;
+  }
+  if(next.music==='Audio file'&&!pickedAudio&&!audioId){
+    goToStep(3);
+    status('Choose an audio file.');
+    return;
+  }
+  if(next.music==='Audio file'&&audioId)next.audioId=audioId;
+  if(!['Spotify','YouTube'].includes(next.music))next.musicUrl='';
+  return next;
+}
+async function uploadAudio(file){
+  if(uploadedFile===file&&audioId)return audioId;
+  $('music-file-status').textContent='Uploading '+file.name+'…';
+  const response=await fetch('/api/audio',{method:'POST',headers:{'Content-Type':file.type},body:file});
+  if(!response.ok)throw Error('Audio upload failed');
+  const data=await response.json();
+  if(!/^[a-f0-9]{32}$/.test(data.id))throw Error('Invalid upload response');
+  uploadedFile=file;
+  audioId=data.id;
+  if(pickedAudio===file)$('music-file-status').textContent=file.name+' is ready to share.';
+  return data.id;
+}
 function status(message){
   $('status').textContent=message;
   clearTimeout(timer);
@@ -47,11 +134,15 @@ function render(reset=false){
   $('mic').disabled=!navigator.mediaDevices?.getUserMedia;
   $('cut').disabled=!view;
   pendingCut=false;
-  $('cut').textContent='Cut the cake';
+  actionLabel('cut','Cut cake');
+  $('cut').setAttribute('aria-pressed','false');
+  actionLabel('mic','Blow candles');
+  $('mic').setAttribute('aria-pressed','false');
+  $('mic').disabled=false;
 }
 function buildLink(){
-  const link=new URL(location.href);
-  const bytes=new TextEncoder().encode(JSON.stringify({v:1,...config}));
+  const link=new URL('/birthday',location.origin);
+  const bytes=new TextEncoder().encode(JSON.stringify({v:2,...config}));
   link.hash='birthday='+btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
   return link.href;
 }
@@ -62,8 +153,10 @@ function readLink(){
     if(payload.length>5000)throw Error('Invalid link');
     const raw=atob(payload.replaceAll('-','+').replaceAll('_','/'));
     const data=JSON.parse(new TextDecoder().decode(Uint8Array.from(raw,char=>char.charCodeAt(0))));
-    if(data?.v!==1)throw Error('Invalid link');
-    return normalize(data);
+    if(![1,2].includes(data?.v))throw Error('Invalid link');
+    const decoded=normalize(data);
+    if(decoded.music==='Audio file'&&/^[a-f0-9]{32}$/.test(data.audioId||''))decoded.audioId=data.audioId;
+    return decoded;
   }catch{status('This birthday link could not be opened.');return null;}
 }
 const stage=$("viewport").closest(".stage");
@@ -75,7 +168,21 @@ function placeStudioPreview(){
 }
 window.addEventListener("hashchange",placeStudioPreview);
 async function share(native){
-  config=normalize(Object.fromEntries(new FormData(form)));
+  const next=readStudio();
+  if(!next)return;
+  if(next.music==='Audio file'&&pickedAudio&&pickedAudio!==uploadedFile){
+    $('share').disabled=mobileShare.disabled=true;
+    try{next.audioId=await uploadAudio(pickedAudio);}
+    catch{
+      $('music-file-status').textContent='Could not upload. Try sharing again.';
+      return;
+    }finally{$('share').disabled=mobileShare.disabled=false;}
+    if(native){
+      status('Audio uploaded. Tap Share again to send the link.');
+      config=next;return;
+    }
+  }
+  config=next;
   const url=buildLink();
   try{
     if(native){await navigator.share({title:'A BirthdayVerse surprise',url});return;}
@@ -89,10 +196,17 @@ $('share').onclick=()=>share(false);
 mobileShare.onclick=()=>share(true);
 function apply(next){
   config=next;
-  for(const [key,value] of Object.entries(config))form.elements.namedItem(key).value=value;
+  for(const [key,value] of Object.entries(config)){
+    const field=form.elements.namedItem(key);
+    if(field)field.value=value;
+  }
+  audioId=config.audioId||'';
+  refreshMusicFields();
   render(true);
 }
 form.addEventListener('input',event=>{
+  if(event.target.name==='music')refreshMusicFields();
+  if(!event.target.name||['recipient','sender','age','message','music','musicUrl'].includes(event.target.name))return;
   if(event.target.name==='preset'){
     const [frosting,body,cream,topping,layers]=presets[event.target.value];
     Object.assign(form.elements.frosting,{value:frosting});
@@ -113,18 +227,31 @@ function showExperience(){
   $('from').textContent=[config.age?'Celebrating '+config.age+' years':'',config.sender?'With love, '+config.sender:''].filter(Boolean).join(' · ');
   view?.caption($('greeting').textContent+' '+config.message);
   render(true);
+  setExtras(false);
+  if(!navigator.mediaDevices?.getUserMedia){
+    actionLabel('mic','Blow candles');
+    $('mic').disabled=false;
+  }
   window.scrollTo(0,0);
 }
 $('edit').onclick=()=>{
+  if(document.body.classList.contains('recipient')){location.assign('/#studio');return;}
   micCleanup?.();
   stopMusic();
   if(record&&record.recorder.state!=='inactive')record.recorder.stop();
-  document.body.classList.remove('experience');
+  document.body.classList.remove('experience','recipient');
   $('studio').hidden=false;
   $('celebration').hidden=true;
   location.hash='studio';placeStudioPreview();
 };
-form.onsubmit=event=>{event.preventDefault();config=normalize(Object.fromEntries(new FormData(form)));showExperience();};
+form.onsubmit=event=>{
+  event.preventDefault();
+  if(step!==3){goToStep(step+1);return;}
+  const next=readStudio();
+  if(!next)return;
+  config=next;
+  showExperience();
+};
 $('demo').onclick=$('open-demo').onclick=()=>{apply({...defaults,recipient:'Jamie',message:'Here’s to a year full of good surprises!',cakeText:'Make a wish'});showExperience();};
 $('reset-view').onclick=()=>view?.reset();
 
@@ -154,19 +281,78 @@ function tone(note,when,duration,volume,type='sine'){
 function playNotes(notes,beat=.16,volume=.15,type='sine'){
   for(const [index,note] of notes.entries())tone(note,audio.currentTime+.02+index*beat,beat*.9,volume,type);
 }
+const extras=$('gift-extras');
+const musicPanel=$('music-player');
+function setExtras(open){
+  extras.hidden=!open;
+  $('more').setAttribute('aria-expanded',String(open));
+  if(open)stopMusicPlayer();
+}
+function stopMusicPlayer(){
+  musicPanel.hidden=true;
+  filePlayer?.pause();
+  fileSource?.disconnect();
+  fileSource=null;
+  filePlayer=null;
+  if(filePreviewUrl)URL.revokeObjectURL(filePreviewUrl);
+  filePreviewUrl=null;
+  $('music-embed').replaceChildren();
+  $('music').setAttribute('aria-pressed','false');
+}
+$('more').onclick=()=>setExtras(extras.hidden);
+$('close-music').onclick=stopMusicPlayer;
 function stopMusic(){
-  clearInterval(musicTimer);musicTimer=null;
-  $('music').textContent='Play music';
+  clearInterval(musicTimer);
+  musicTimer=null;
+  stopMusicPlayer();
+  actionLabel('music','Music');
 }
 $('music').onclick=()=>{
-  if(musicTimer){stopMusic();return;}
+  if(musicTimer||!musicPanel.hidden){stopMusic();return;}
   if(config.music==='Off'){status('Music is off for this cake.');return;}
+  const embedded=musicEmbed(config.music,config.musicUrl);
+  if(embedded){
+    const iframe=document.createElement('iframe');
+    iframe.src=embedded;
+    iframe.className=config.music==='YouTube'?'youtube':'spotify';
+    iframe.height=config.music==='YouTube'?'230':'152';
+    iframe.title=config.music+' birthday soundtrack';
+    iframe.allow='autoplay; encrypted-media; picture-in-picture';
+    iframe.allowFullscreen=true;
+    iframe.referrerPolicy='strict-origin-when-cross-origin';
+    $('music-embed').replaceChildren(iframe);
+    setExtras(false);
+    musicPanel.hidden=false;
+    $('music').setAttribute('aria-pressed','true');
+    return;
+  }
+  if(config.music==='Audio file'){
+    const player=document.createElement('audio');
+    if(pickedAudio)filePreviewUrl=URL.createObjectURL(pickedAudio);
+    player.src=filePreviewUrl||(config.audioId?'/api/audio/'+config.audioId:'');
+    if(!player.getAttribute('src')){status('The audio file is unavailable.');return;}
+    player.controls=true;player.loop=true;
+    player.addEventListener('error',()=>status('This audio file could not be played.'),{once:true});
+    try{
+      setupAudio();
+      fileSource=audio.createMediaElementSource(player);
+      fileSource.connect(master);
+    }catch{}
+    filePlayer=player;
+    $('music-embed').replaceChildren(player);
+    setExtras(false);
+    musicPanel.hidden=false;
+    $('music').setAttribute('aria-pressed','true');
+    player.play().catch(()=>{});
+    return;
+  }
   try{
     setupAudio();
     const notes=config.music==='Dreamy'?[60,67,71,74,72,67,64,59]:[60,60,62,60,65,64,60,60,62,60,67,65];
     const loop=()=>playNotes(notes,.31,.11);
     loop();musicTimer=setInterval(loop,notes.length*310+450);
-    $('music').textContent='Pause music';
+    actionLabel('music','Pause music');
+    $('music').setAttribute('aria-pressed','true');
   }catch{status('Audio is unavailable on this device.');}
 };
 $('volume').oninput=()=>{if(master)master.gain.value=Number($('volume').value);};
@@ -195,6 +381,8 @@ $('blow').onclick=async()=>{
 };
 $('mic').onclick=async()=>{
   if(micCleanup){micCleanup();return;}
+  if(!navigator.mediaDevices?.getUserMedia){$('blow').click();return;}
+  setExtras(false);
   $('mic').disabled=true;
   let stream;
   try{
@@ -218,28 +406,34 @@ $('mic').onclick=async()=>{
     },55);
     micCleanup=()=>{
       clearInterval(scan);source.disconnect();stream.getTracks().forEach(t=>t.stop());
-      micCleanup=null;$('mic').textContent='Blow with microphone';
+      micCleanup=null;
+      actionLabel('mic','Blow candles');
+      $('mic').setAttribute('aria-pressed','false');
     };
-    $('mic').textContent='Stop microphone';
+    actionLabel('mic','Listening…');
+    $('mic').setAttribute('aria-pressed','true');
     status('Microphone is on. Blow toward it to put out the candles.');
   }catch{
     stream?.getTracks().forEach(t=>t.stop());
-    status('Microphone unavailable. Use the Blow out candles button.');
+    setExtras(true);
+    status('Microphone unavailable. You can blow without it.');
   }finally{$('mic').disabled=!lit;}
 };
 $('cut').onclick=()=>{
   if(pendingCut){performCut();return;}
   pendingCut=true;
-  $('cut').textContent='Make the cut';
+  actionLabel('cut','Make the cut');
+  $('cut').setAttribute('aria-pressed','true');
   status('Swipe across the cake or press Make the cut.');
 };
 function performCut(){
   if(!view?.cut())return;
   pendingCut=false;
   $('cut').disabled=true;
-  $('cut').textContent='Cake sliced';
+  actionLabel('cut','Cake sliced');
+  $('cut').setAttribute('aria-pressed','false');
   document.getElementById('slice-controls').hidden=false;
-  celebrate('Cake sliced! Shift-drag to move it, or Alt-drag to rotate it.',[56,62,69,74]);
+  celebrate('Cake sliced! Open More to move or rotate the slice.',[56,62,69,74]);
 }
 for(const button of document.getElementById('slice-controls').querySelectorAll('button')){
   button.onclick=()=>button.dataset.rotate?view?.rotateSlice(Number(button.dataset.rotate)):view?.moveSlice(Number(button.dataset.move),0);
@@ -330,7 +524,7 @@ async function startRecording(screen){
       $('timer').textContent='';
       $('pause').hidden=$('stop').hidden=true;
       $('record').disabled=$('screen').disabled=false;
-      if(!chunks.length)return;
+      if(!chunks.length){status('No video captured. Record for at least one second and try again.');return;}
       const file=new Blob(chunks,{type:recorder.mimeType||chunks[0].type});
       if(playbackUrl)URL.revokeObjectURL(playbackUrl);
       playbackUrl=URL.createObjectURL(file);
@@ -417,7 +611,12 @@ async function configureAR(){
 }
 placeStudioPreview();
 const shared=readLink();
-if(shared){apply(shared);showExperience();}
+if(shared){
+  apply(shared);
+  showExperience();
+  document.body.classList.add('recipient');
+  $('edit').textContent='Create your own cake';
+}
 try{
   const {createScene}=await import('./scene.js');
   view=createScene($('viewport'));
