@@ -73,7 +73,7 @@ function musicEmbed(source,value){
   }catch{}
 }
 function readStudio(){
-  const invalid=[...form.elements].find(field=>field.willValidate&&!field.validity.valid);
+  const invalid=[...form.elements].find(field=>field.willValidate&&!field.closest('label[hidden]')&&!field.validity.valid);
   if(invalid){goToStep(Number(invalid.closest('[data-panel]').dataset.panel));invalid.reportValidity();return;}
   const next=normalize(Object.fromEntries(new FormData(form)));
   if(['Spotify','YouTube'].includes(next.music)&&!musicEmbed(next.music,next.musicUrl)){
