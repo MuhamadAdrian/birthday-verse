@@ -1,4 +1,4 @@
-﻿# BirthdayVerse
+# BirthdayVerse
 
 BirthdayVerse adalah situs ucapan ulang tahun interaktif. Pengirim merancang kue 3D, menulis ucapan, memilih musik, lalu menyalin tautan untuk penerima. Halaman penerima menampilkan kue dengan tombol aksi di bawah layar.
 
@@ -55,4 +55,4 @@ Wrangler menyimulasikan R2 secara lokal. Jalankan lagi `node build.mjs` setelah 
 
 Untuk deployment langsung ke Cloudflare, siapkan bucket R2 di akunmu, isi `bucket_name` dengan nama bucket tersebut, lalu jalankan `node build.mjs` dan `npx wrangler deploy`. Nama binding harus `BUCKET` agar endpoint unggah dan pemutaran audio bisa mengakses penyimpanan.
 
-Aplikasi memerlukan runtime Worker untuk route `/birthday` dan API audio. GitHub dapat menyimpan kode sumbernya. Deployment BirthdayVerse di Sites menggunakan konfigurasi [`.openai/hosting.json`](.openai/hosting.json) dan akses penerima mengikuti pengaturan berbagi situs.
+Aplikasi memerlukan runtime Worker untuk route `/birthday` dan API audio. GitHub dapat menyimpan kode sumbernya. Deployment BirthdayVerse di Sites menggunakan konfigurasi `.openai/hosting.json` dan akses penerima mengikuti pengaturan berbagi situs.
