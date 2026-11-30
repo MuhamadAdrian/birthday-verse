@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Create and share an interactive birthday cake.">
+<meta property="og:title" content="A birthday surprise from BirthdayVerse">
+<meta property="og:description" content="Open your personalized birthday cake and make a wish.">
+<title>BirthdayVerse — Make a wish</title>
+<link rel="stylesheet" href="./style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header><a class="brand" href="./"><span>✦</span> BirthdayVerse</a><nav><a href="#studio">Cake Studio</a><button id="open-demo" class="outline">Try the experience</button></nav></header>
+<main>
+<section id="home" class="hero">
+<div class="intro"><div class="eyebrow">THE BIRTHDAY CAKE STUDIO</div><h1>Make their<br>birthday <em>unforgettable.</em></h1><p>Design a cake, write a wish, and send someone a birthday surprise they can unwrap in 3D.</p><div class="actions"><a class="button primary" href="#studio">Create a birthday cake</a><button id="demo" class="outline">Explore experience</button></div></div>
+<div class="stage">
+<div class="stage-label"><i></i> LIVE 3D PREVIEW</div>
+<span class="sparkle one" aria-hidden="true">✦</span><span class="sparkle two" aria-hidden="true">✧</span><span class="sparkle three" aria-hidden="true">✦</span>
+<div id="viewport"><div class="placeholder" role="img" aria-label="Birthday cake">🎂</div></div>
+<div class="stage-footer"><span>Drag to rotate · Scroll or pinch to zoom</span><button id="reset-view" class="icon" aria-label="Reset camera" title="Reset camera">↺</button></div>
+</div>
+</section>
+<section id="studio" class="studio">
+<div class="studio-heading"><div class="eyebrow">MAKE IT THEIRS</div><h2>Cake Studio</h2><p>Start with a style and finish with a wish.</p></div>
+<form id="config">
+<div class="fields"><label>Cake style<select name="preset"></select></label><label>Size<select name="size"><option>Medium</option><option>Small</option><option>Large</option></select></label><label>Tiers<select name="layers"><option>2</option><option>1</option><option>3</option></select></label><label>Topping<select name="topping"><option>Berries</option><option>Chocolate</option><option>Sprinkles</option><option>None</option></select></label><label>Frosting<input name="frosting" type="color" value="#f49fbb"></label><label>Cake color<input name="body" type="color" value="#f7d4aa"></label><label>Cream<input name="cream" type="color" value="#fff2db"></label><label>Candle color<input name="candle" type="color" value="#ecb3ff"></label><label>Candles<input name="candles" type="number" min="1" max="12" value="5"></label><label>Candle style<select name="candleStyle"><option>Classic</option><option>Striped</option></select></label><label>Backdrop<select name="theme"><option>Midnight</option><option>Rosé</option><option>Mint</option></select></label><label>Table<select name="table"><option>Lavender</option><option>Marble</option><option>Walnut</option></select></label><label>Lighting<select name="lighting"><option>Soft</option><option>Warm</option><option>Cool</option></select></label><label>Music<select name="music"><option>Birthday bells</option><option>Dreamy</option><option>Off</option></select></label><label>Cake text<input name="cakeText" maxlength="28" placeholder="Make a wish"></label></div>
+<div class="fields message"><label>Recipient<input name="recipient" maxlength="50" placeholder="Jamie"></label><label>From<input name="sender" maxlength="50" placeholder="Your name"></label><label>Age (optional)<input name="age" type="number" min="0" max="130"></label><label>Birthday wish<textarea name="message" maxlength="280" placeholder="Happy birthday! Here’s to another wonderful year."></textarea></label></div>
+<div class="actions"><button class="primary" type="submit">Preview celebration</button><button class="outline" type="button" id="share">Copy birthday link</button><button class="outline" type="button" id="native-share" hidden>Share…</button></div>
+</form>
+</section>
+<section id="celebration" class="studio celebration" hidden>
+<div class="studio-heading"><div class="eyebrow">A BIRTHDAY SURPRISE</div><h2 id="greeting"></h2><p id="wish"></p><p id="from"></p></div>
+<div class="actions"><button class="primary" id="blow">Blow out candles</button><button class="outline" id="mic">Blow with microphone</button><button class="outline" id="cut">Cut the cake</button><button class="outline" id="replay">Replay</button><button class="outline" id="ar" hidden>Place in AR</button></div>
+<div id="slice-controls" class="actions secondary" hidden><button class="outline" data-move="-.15">Move slice left</button><button class="outline" data-move=".15">Move slice right</button><button class="outline" data-rotate=".35">Rotate slice</button></div>
+<div class="actions secondary"><button class="outline" id="music">Play music</button><label>Volume <input id="volume" type="range" min="0" max="1" step=".05" value=".35"></label><button class="outline" id="record">Record moment</button><button class="outline" id="screen" hidden>Record screen</button><label><input id="record-voice" type="checkbox"> Include microphone</label><button class="outline" id="pause" hidden>Pause</button><button class="outline" id="stop" hidden>Stop</button><output id="timer"></output></div>
+<div id="recording-result" hidden><video id="video" controls playsinline></video><a class="button primary" id="download">Download recording</a></div>
+<button id="edit" class="outline">Back to Cake Studio</button>
+</section>
+<p id="status" role="status" aria-live="polite"></p>
+</main><footer><span>✦ BirthdayVerse</span><span>Made for making wishes.</span></footer>
+<script type="module" src="./app.js"></script>
+</body></html>
