@@ -1,4 +1,4 @@
-﻿import { randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { get, put } from '@vercel/blob';
@@ -27,6 +27,10 @@ function publicOrigin(url) {
   return url.origin;
 }
 
+function hasBlobConfiguration() {
+  return Boolean(process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN);
+}
+
 function json(data, status) {
   return Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
 }
@@ -37,7 +41,7 @@ async function saveGift(request, url) {
   if (request.headers.get('content-type')?.split(';')[0] !== 'application/json') {
     return json({ error: 'JSON required' }, 415);
   }
-  if (!process.env.BLOB_READ_WRITE_TOKEN) return json({ error: 'Short links unavailable' }, 503);
+  if (!hasBlobConfiguration()) return json({ error: 'Short links unavailable' }, 503);
   if (Number(request.headers.get('content-length')) > bodyLimit) return json({ error: 'Gift is too large' }, 413);
   const reader = request.body?.getReader();
   if (!reader) return json({ error: 'Gift required' }, 400);
@@ -73,7 +77,7 @@ async function renderPage(url, id) {
   let status = 200;
   if (id !== null) {
     if (!idPattern.test(id)) status = 404;
-    else if (!process.env.BLOB_READ_WRITE_TOKEN) status = 503;
+    else if (!hasBlobConfiguration()) status = 503;
     else {
       const result = await get('birthday/' + id + '.json', { access: 'private' });
       if (result?.statusCode === 200) gift = await new Response(result.stream).json();

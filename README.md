@@ -61,7 +61,7 @@ Deployment BirthdayVerse di Sites menggunakan konfigurasi `.openai/hosting.json`
 
 Impor repositori ke Vercel dengan root directory di akar repositori. [vercel.json](vercel.json) menentukan output statis dan rute untuk halaman penerima.
 
-1. Di proyek Vercel, buka **Storage**, buat **Vercel Blob** dengan akses **Private**, lalu hubungkan ke proyek. Vercel menyediakan `BLOB_READ_WRITE_TOKEN` untuk proyek terhubung.
+1. Di proyek Vercel, buka **Storage**, buat **Vercel Blob** dengan akses **Private**, lalu hubungkan ke proyek. Pastikan koneksi berlaku untuk Production. Vercel menyediakan `BLOB_STORE_ID` untuk OIDC atau `BLOB_READ_WRITE_TOKEN` untuk koneksi lama.
 2. Untuk menetapkan domain canonical dan domain tautan baru, tambahkan `PUBLIC_SITE_URL` berisi URL produksi HTTPS. Jika variabel ini kosong, situs menggunakan origin yang menerima permintaan.
 3. Deploy ulang ke **Production**. Pastikan URL produksi dapat dibuka tanpa login jika akan dikirim ke penerima dan layanan pratinjau.
 
