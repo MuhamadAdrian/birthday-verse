@@ -55,4 +55,8 @@ Wrangler menyimulasikan R2 secara lokal. Jalankan lagi `node build.mjs` setelah 
 
 Untuk deployment langsung ke Cloudflare, siapkan bucket R2 di akunmu, isi `bucket_name` dengan nama bucket tersebut, lalu jalankan `node build.mjs` dan `npx wrangler deploy`. Nama binding harus `BUCKET` agar endpoint unggah dan pemutaran audio bisa mengakses penyimpanan.
 
-Aplikasi memerlukan runtime Worker untuk route `/birthday` dan API audio. GitHub dapat menyimpan kode sumbernya. Deployment BirthdayVerse di Sites menggunakan konfigurasi `.openai/hosting.json` dan akses penerima mengikuti pengaturan berbagi situs.
+Deployment BirthdayVerse di Sites menggunakan konfigurasi `.openai/hosting.json` dan akses penerima mengikuti pengaturan berbagi situs.
+
+### Vercel
+
+Impor repositori ke Vercel. Konfigurasi [vercel.json](vercel.json) menyajikan frontend dari `dist/` dan mengarahkan rute `/birthday` ke halaman utama. Unggah file musik memerlukan backend yang menyediakan `/api/audio`.
