@@ -322,10 +322,16 @@ const musicPanel=$('music-player');
 function setExtras(open){
   extras.hidden=!open;
   $('more').setAttribute('aria-expanded',String(open));
-  if(open)stopMusicPlayer();
+  if(open)setMusicPanel(false);
+}
+function setMusicPanel(open){
+  if(open)setExtras(false);
+  musicPanel.classList.toggle('is-closed',!open);
+  musicPanel.inert=!open;
+  $('music').setAttribute('aria-expanded',String(open));
 }
 function stopMusicPlayer(){
-  musicPanel.hidden=true;
+  setMusicPanel(false);
   filePlayer?.pause();
   fileSource?.disconnect();
   fileSource=null;
@@ -336,7 +342,10 @@ function stopMusicPlayer(){
   $('music').setAttribute('aria-pressed','false');
 }
 $('more').onclick=()=>setExtras(extras.hidden);
-$('close-music').onclick=stopMusicPlayer;
+$('close-music').onclick=()=>{
+  setMusicPanel(false);
+  $('music').focus();
+};
 function stopMusic(){
   clearInterval(musicTimer);
   musicTimer=null;
@@ -344,7 +353,11 @@ function stopMusic(){
   actionLabel('music','Music');
 }
 $('music').onclick=()=>{
-  if(musicTimer||!musicPanel.hidden){stopMusic();return;}
+  if(musicTimer){stopMusic();return;}
+  if($('music-embed').firstElementChild){
+    setMusicPanel(musicPanel.inert);
+    return;
+  }
   if(config.music==='Off'){status('Music is off for this cake.');return;}
   const embedded=musicEmbed(config.music,config.musicUrl);
   if(embedded){
@@ -357,8 +370,7 @@ $('music').onclick=()=>{
     iframe.allowFullscreen=true;
     iframe.referrerPolicy='strict-origin-when-cross-origin';
     $('music-embed').replaceChildren(iframe);
-    setExtras(false);
-    musicPanel.hidden=false;
+    setMusicPanel(true);
     $('music').setAttribute('aria-pressed','true');
     return;
   }
@@ -376,8 +388,7 @@ $('music').onclick=()=>{
     }catch{}
     filePlayer=player;
     $('music-embed').replaceChildren(player);
-    setExtras(false);
-    musicPanel.hidden=false;
+    setMusicPanel(true);
     $('music').setAttribute('aria-pressed','true');
     player.play().catch(()=>{});
     return;

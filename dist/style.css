@@ -56,3 +56,6 @@ html:has(body.experience){overflow:hidden}
 @media(prefers-reduced-motion:reduce){.gift-action{transition:none}}
 .experience .ar-action:not([hidden]){top:auto;left:16px;right:auto;bottom:calc(91px + env(safe-area-inset-bottom))}
 @media(max-height:420px){.experience .ar-action:not([hidden]),.experience .stage-footer{bottom:64px}}
+
+/* Keep embedded players mounted and rendered while their panel is dismissed. */
+#music-player.is-closed{opacity:0;pointer-events:none}
