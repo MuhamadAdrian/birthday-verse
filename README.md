@@ -20,7 +20,7 @@ BirthdayVerse adalah situs ucapan ulang tahun interaktif. Pengirim merancang kue
 | [worker/index.js](worker/index.js) | Rute halaman dan API file audio |
 | [build.mjs](build.mjs) | Build Worker dari kode sumber dan aset frontend |
 
-Frontend menggunakan HTML, CSS, JavaScript, dan Three.js, tanpa React atau Next.js. Three.js dimuat dari CDN. Backend berjalan di Cloudflare Workers dan menyimpan file audio di R2. Konfigurasi kue dan ucapan ada di fragmen URL halaman penerima.
+Frontend menggunakan HTML, CSS, JavaScript, dan Three.js, tanpa React atau Next.js. Three.js dimuat dari CDN. Backend berjalan di Cloudflare Workers dan menyimpan file audio di R2. Tautan pendek Vercel menyimpan konfigurasi kue dan ucapan di Blob. Tautan cadangan menyimpan konfigurasi di fragmen URL halaman utama.
 
 ## Menjalankan di lokal
 
@@ -59,4 +59,12 @@ Deployment BirthdayVerse di Sites menggunakan konfigurasi `.openai/hosting.json`
 
 ### Vercel
 
-Impor repositori ke Vercel. Konfigurasi [vercel.json](vercel.json) menyajikan frontend dari `dist/` dan mengarahkan rute `/birthday` ke halaman utama. Unggah file musik memerlukan backend yang menyediakan `/api/audio`.
+Impor repositori ke Vercel dengan root directory di akar repositori. [vercel.json](vercel.json) menentukan output statis dan rute untuk halaman penerima.
+
+1. Di proyek Vercel, buka **Storage**, buat **Vercel Blob** dengan akses **Private**, lalu hubungkan ke proyek. Vercel menyediakan `BLOB_READ_WRITE_TOKEN` untuk proyek terhubung.
+2. Untuk menetapkan domain canonical dan domain tautan baru, tambahkan `PUBLIC_SITE_URL` berisi URL produksi HTTPS. Jika variabel ini kosong, situs menggunakan origin yang menerima permintaan.
+3. Deploy ulang ke **Production**. Pastikan URL produksi dapat dibuka tanpa login jika akan dikirim ke penerima dan layanan pratinjau.
+
+Tautan baru berbentuk `/birthday/<id>`. Halaman utama dan halaman penerima menyajikan judul, deskripsi, dan gambar Open Graph pada HTML awal. Nama dan ucapan tetap berada di halaman penerima dan halaman hadiah menggunakan `noindex`. Tautan versi lama tetap bisa dibuka melalui `/birthday#birthday=...`.
+
+Jika Blob belum terhubung, aplikasi tetap bisa membagikan tautan cadangan melalui `/#birthday=...`. Vercel Blob pada konfigurasi ini menyimpan data tautan. Unggahan file musik di Vercel masih membutuhkan backend `/api/audio`. [Dokumentasi Vercel Blob](https://vercel.com/docs/vercel-blob/private-storage)

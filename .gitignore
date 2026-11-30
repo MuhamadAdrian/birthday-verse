@@ -1,2 +1,4 @@
 ﻿/dist/server/
 .openai
+/node_modules/
+/dist/vercel/

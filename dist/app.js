@@ -140,24 +140,49 @@ function render(reset=false){
   $('mic').setAttribute('aria-pressed','false');
   $('mic').disabled=false;
 }
-function buildLink(){
-  const link=new URL('/birthday',location.origin);
-  const bytes=new TextEncoder().encode(JSON.stringify({v:2,...config}));
+let lastGift;
+function buildFallbackLink(gift){
+  const link=new URL('/',location.origin);
+  const changes=Object.fromEntries(Object.entries(gift).filter(([key,value])=>defaults[key]!==value));
+  const bytes=new TextEncoder().encode(JSON.stringify(changes));
   link.hash='birthday='+btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
   return link.href;
 }
 function readLink(){
-  if(!location.hash.startsWith('#birthday='))return null;
+  const stored=$('shared-gift');
+  if(!stored&&!location.hash.startsWith('#birthday='))return null;
   try{
-    const payload=location.hash.slice(10);
-    if(payload.length>5000)throw Error('Invalid link');
-    const raw=atob(payload.replaceAll('-','+').replaceAll('_','/'));
-    const data=JSON.parse(new TextDecoder().decode(Uint8Array.from(raw,char=>char.charCodeAt(0))));
+    let data;
+    if(stored)data=JSON.parse(stored.textContent);
+    else{
+      const payload=location.hash.slice(10);
+      if(payload.length>5000)throw Error('Invalid link');
+      const raw=atob(payload.replaceAll('-','+').replaceAll('_','/'));
+      data=JSON.parse(new TextDecoder().decode(Uint8Array.from(raw,char=>char.charCodeAt(0))));
+    }
     if(![1,2].includes(data?.v))throw Error('Invalid link');
     const decoded=normalize(data);
     if(decoded.music==='Audio file'&&/^[a-f0-9]{32}$/.test(data.audioId||''))decoded.audioId=data.audioId;
     return decoded;
   }catch{status('This birthday link could not be opened.');return null;}
+}
+async function prepareGiftLink(gift){
+  const body=JSON.stringify(gift);
+  if(lastGift?.body===body)return lastGift;
+  try{
+    const response=await fetch('/api/birthday',{
+      method:'POST',headers:{'Content-Type':'application/json'},body,
+      signal:AbortSignal.timeout(7000),
+    });
+    if(response.ok){
+      const {url}=await response.json();
+      const link=new URL(url);
+      if(!['https:','http:'].includes(link.protocol)||!/^\/birthday\/[A-Za-z0-9_-]{16}$/.test(link.pathname))throw Error('Invalid gift link');
+      lastGift={body,url:link.href,short:true};
+      return lastGift;
+    }
+  }catch{}
+  return {url:buildFallbackLink(gift),short:false};
 }
 const stage=$("viewport").closest(".stage");
 const hero=$("home");
@@ -170,27 +195,28 @@ window.addEventListener("hashchange",placeStudioPreview);
 async function share(native){
   const next=readStudio();
   if(!next)return;
-  if(next.music==='Audio file'&&pickedAudio&&pickedAudio!==uploadedFile){
-    $('share').disabled=mobileShare.disabled=true;
-    try{next.audioId=await uploadAudio(pickedAudio);}
-    catch{
-      $('music-file-status').textContent='Could not upload. Try sharing again.';
-      return;
-    }finally{$('share').disabled=mobileShare.disabled=false;}
-    if(native){
-      status('Audio uploaded. Tap Share again to send the link.');
-      config=next;return;
-    }
-  }
-  config=next;
-  const url=buildLink();
+  $('share').disabled=mobileShare.disabled=true;
   try{
-    if(native){await navigator.share({title:'A BirthdayVerse surprise',url});return;}
-    await navigator.clipboard.writeText(url);
-    status('Birthday link copied.');
-  }catch(error){
-    if(error.name!=='AbortError')window.prompt('Copy your birthday link',url);
-  }
+    if(next.music==='Audio file'&&pickedAudio&&pickedAudio!==uploadedFile){
+      try{next.audioId=await uploadAudio(pickedAudio);}
+      catch{
+        $('music-file-status').textContent='Could not upload. Try sharing again.';
+        return;
+      }
+    }
+    config=next;
+    const gift=await prepareGiftLink({v:2,...config});
+    try{
+      if(native&&(!navigator.userActivation||navigator.userActivation.isActive)){
+        await navigator.share({title:'A BirthdayVerse surprise',url:gift.url});
+        return;
+      }
+      await navigator.clipboard.writeText(gift.url);
+      status(gift.short?'Birthday link copied.':'Birthday link copied. Short links are unavailable on this deployment.');
+    }catch(error){
+      if(error.name!=='AbortError')window.prompt('Copy your birthday link',gift.url);
+    }
+  }finally{$('share').disabled=mobileShare.disabled=false;}
 }
 $('share').onclick=()=>share(false);
 mobileShare.onclick=()=>share(true);

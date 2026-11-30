@@ -1,9 +1,14 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "outputDirectory": "dist",
-  "buildCommand": "",
+  "outputDirectory": "dist/vercel",
+  "buildCommand": "node build-vercel.mjs",
+  "functions": {
+    "api/birthday.js": { "includeFiles": "dist/index.html" }
+  },
   "rewrites": [
-    { "source": "/birthday", "destination": "/index.html" }
+    { "source": "/birthday/:id", "destination": "/api/birthday?giftId=:id" },
+    { "source": "/birthday", "destination": "/api/birthday" },
+    { "source": "/", "destination": "/api/birthday" }
   ]
 }
