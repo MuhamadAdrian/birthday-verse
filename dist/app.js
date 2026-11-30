@@ -258,6 +258,8 @@ function showExperience(){
     actionLabel('mic','Blow candles');
     $('mic').disabled=false;
   }
+  $('music').disabled=config.music==='Off';
+  actionLabel('music',config.music==='Off'?'Music off':'Play music');
   window.scrollTo(0,0);
 }
 $('edit').onclick=()=>{
@@ -350,7 +352,7 @@ function stopMusic(){
   clearInterval(musicTimer);
   musicTimer=null;
   stopMusicPlayer();
-  actionLabel('music','Music');
+  actionLabel('music','Play music');
 }
 $('music').onclick=()=>{
   if(musicTimer){stopMusic();return;}
@@ -362,7 +364,11 @@ $('music').onclick=()=>{
   const embedded=musicEmbed(config.music,config.musicUrl);
   if(embedded){
     const iframe=document.createElement('iframe');
-    iframe.src=embedded;
+    const playerUrl=new URL(embedded);
+    if(config.music==='YouTube')playerUrl.searchParams.set('autoplay','1');
+    iframe.src=playerUrl.href;
+    $('music-instruction').textContent='Tap Play in the '+config.music+' player to start the soundtrack. You can hide this panel while it plays.';
+    $('music-instruction').hidden=false;
     iframe.className=config.music==='YouTube'?'youtube':'spotify';
     iframe.height=config.music==='YouTube'?'230':'152';
     iframe.title=config.music+' birthday soundtrack';
@@ -371,7 +377,7 @@ $('music').onclick=()=>{
     iframe.referrerPolicy='strict-origin-when-cross-origin';
     $('music-embed').replaceChildren(iframe);
     setMusicPanel(true);
-    $('music').setAttribute('aria-pressed','true');
+    actionLabel('music','Music player');
     return;
   }
   if(config.music==='Audio file'){
@@ -387,9 +393,10 @@ $('music').onclick=()=>{
       fileSource.connect(master);
     }catch{}
     filePlayer=player;
+    $('music-instruction').hidden=true;
     $('music-embed').replaceChildren(player);
     setMusicPanel(true);
-    $('music').setAttribute('aria-pressed','true');
+    actionLabel('music','Music player');
     player.play().catch(()=>{});
     return;
   }

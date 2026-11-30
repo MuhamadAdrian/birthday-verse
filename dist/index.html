@@ -42,14 +42,14 @@
 <div class="gift-dock" aria-label="Celebration controls">
 <button class="primary gift-action" id="mic"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-3 0h6"/></svg><span>Blow candles</span></button>
 <button class="outline gift-action" id="cut"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 21 6-6m-4 8-4-4 5-5 4 4Zm5-5 10-10c2-2 2-4 2-5L10 13l3 2"/></svg><span>Cut cake</span></button>
-<button class="outline gift-action" id="music" aria-controls="music-player" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 18V5l12-3v13M9 18c0 1.1-1.6 2-3.5 2S2 19.1 2 18s1.6-2 3.5-2S9 16.9 9 18Zm12-3c0 1.1-1.6 2-3.5 2s-3.5-.9-3.5-2 1.6-2 3.5-2 3.5.9 3.5 2Z"/></svg><span>Music</span></button>
+<button class="gift-action music-action" id="music" aria-controls="music-player" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5Z" fill="currentColor"/></svg><span>Play music</span></button>
 <button class="outline gift-action" id="more" aria-controls="gift-extras" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h.01m8 0h.01m8 0h.01" stroke-width="4"/></svg><span>More</span></button>
 </div>
-<div class="gift-sheet" id="gift-extras" hidden><div class="actions"><button class="outline" id="blow">Blow without microphone</button><button class="outline" id="replay">Relight candles</button><button class="outline" id="edit">Back to Cake Studio</button></div>
+<div class="gift-sheet" id="gift-extras" hidden><div class="actions"><button class="outline" id="blow">Blow without microphone</button><button class="outline" id="replay">Relight candles</button></div>
 <div id="slice-controls" class="actions secondary" hidden><button class="outline" data-move="-.15">Move slice left</button><button class="outline" data-move=".15">Move slice right</button><button class="outline" data-rotate=".35">Rotate slice</button></div>
 <div class="actions secondary"><label>Volume <input id="volume" type="range" min="0" max="1" step=".05" value=".35"></label><button class="outline" id="record">Record moment</button><button class="outline" id="screen" hidden>Record screen</button><label><input id="record-voice" type="checkbox"> Include microphone</label><button class="outline" id="pause" hidden>Pause</button><button class="outline" id="stop" hidden>Stop</button><output id="timer"></output></div>
-<div id="recording-result" hidden><video id="video" controls playsinline></video><a class="button primary" id="download">Download recording</a></div></div>
-<div class="gift-sheet is-closed" id="music-player" inert><div class="player-heading"><strong>Birthday soundtrack</strong><button type="button" class="icon" id="close-music" aria-label="Hide music player">×</button></div><div id="music-embed"></div></div>
+<div id="recording-result" hidden><video id="video" controls playsinline></video><a class="button primary" id="download">Download recording</a></div><div class="studio-action"><button class="outline" id="edit">Back to Cake Studio</button></div></div>
+<div class="gift-sheet is-closed" id="music-player" inert><div class="player-heading"><strong>Birthday soundtrack</strong><button type="button" class="icon" id="close-music" aria-label="Hide music player">×</button></div><p id="music-instruction" hidden></p><div id="music-embed"></div></div>
 </section>
 <p id="status" role="status" aria-live="polite"></p>
 </main><footer><span>✦ BirthdayVerse</span><span>Made for making wishes.</span></footer>
