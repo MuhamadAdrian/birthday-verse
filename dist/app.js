@@ -261,14 +261,24 @@ function showExperience(){
   window.scrollTo(0,0);
 }
 $('edit').onclick=()=>{
-  if(document.body.classList.contains('recipient')){location.assign('/#studio');return;}
+  const startingFresh=document.body.classList.contains('recipient');
   micCleanup?.();
   stopMusic();
-  if(record&&record.recorder.state!=='inactive')record.recorder.stop();
+  const recorder=record?.recorder;
+  if(recorder&&recorder.state!=='inactive')recorder.stop();
   document.body.classList.remove('experience','recipient');
   $('studio').hidden=false;
   $('celebration').hidden=true;
-  location.hash='studio';placeStudioPreview();
+  if(startingFresh){
+    history.replaceState(null,'','/#studio');
+    $('shared-gift')?.remove();
+    $('edit').textContent='Back to Cake Studio';
+    form.reset();
+    apply(defaults);
+    goToStep(0);
+  }else location.hash='studio';
+  placeStudioPreview();
+  $('studio').scrollIntoView({block:'start'});
 };
 form.onsubmit=event=>{
   event.preventDefault();
